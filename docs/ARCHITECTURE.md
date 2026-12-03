@@ -105,8 +105,9 @@ These are not done, and why:
 1. **Not deployed.** No production deployment was made; that needs your hosting account and approval.
 2. **Rate limiting is in memory**, so it applies per server process. A multi-instance deployment needs a shared
    store such as Redis.
-3. **No Content-Security-Policy header.** Other security headers are set. A strict CSP needs tuning against the
-   chosen map provider's tile and style hosts.
+3. **The Content-Security-Policy allows inline scripts** (`'unsafe-inline'`), because Next.js bootstraps pages with
+   small inline scripts. It still restricts frames, forms, base URI, connections and images to the app and the map
+   tile hosts. A nonce-based policy would be stricter. If you use a custom map style host, add it in `next.config.ts`.
 4. **Two history sources are `indirect`** (see above) and should be re-read at the original before launch.
 5. **Unknown mission or place pages return HTTP 200 with the not-found screen**, because pages stream.
    The API returns a real 404.

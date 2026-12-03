@@ -106,16 +106,33 @@ stays usable with no AI key, no map provider and location access refused.
 
 ## Deployment
 
-The app is a standard Next.js server. It has **not** been deployed anywhere.
+The app is a standard Next.js server. It has **not** been deployed by the author.
 
-1. Create a database. A SQLite file works on a host with a persistent disk; on serverless hosts use
-   [Turso](https://turso.tech) and set `DATABASE_URL` / `DATABASE_AUTH_TOKEN`.
-2. Set the environment variables above on the host. `APP_URL` must be the exact public origin.
-3. Run `npm run db:seed` once against the production database (with `ADMIN_EMAIL` / `ADMIN_PASSWORD` set).
-4. `npm run build`, then `npm start` (or let the platform run the build).
+### Single server with a disk (Railway, Fly.io, any VPS)
 
-Before going public, read the limitations in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#known-limitations):
-the rate limiter is per-process and there is no Content-Security-Policy header yet.
+SQLite needs a persistent disk, and the in-memory rate limiter needs exactly one running instance.
+
+1. Create a service from this repository. Build command: `npm run build`. Start command: `npm run start:prod`
+   (applies migrations, loads content once, then starts the server; safe to run on every boot).
+2. Attach a volume at `/data` and set `DATABASE_URL=file:/data/likya.db`.
+3. Set `APP_URL=https://<your domain>`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, and `NEXT_PUBLIC_MAP_PROVIDER` / its key.
+   `NEXT_PUBLIC_*` values are baked in at build time, so set them before the build.
+4. Add the custom domain in the host's dashboard. It shows the DNS records to create.
+5. Open `https://<your domain>/api/health`; it should return `{"status":"ok"}`. Sign in at `/login` with the admin account.
+
+### Serverless (Vercel + Turso)
+
+Use a [Turso](https://turso.tech) database (`DATABASE_URL=libsql://…`, `DATABASE_AUTH_TOKEN`) and run
+`npm run db:seed` once from your machine against it. The rate limiter is per instance there, so it will not
+limit effectively. Vercel's free plan is for non-commercial use only.
+
+### Custom domain at name.com
+
+In the domain's DNS records add what the host asks for: usually a `CNAME` for a subdomain such as
+`reality.likya.studio`, or an `A` / `ALIAS` record for the bare domain. Remove any old `A`/`AAAA` record on the same
+name first. HTTPS certificates are issued by the host automatically once DNS resolves (minutes to a few hours).
+
+Before going public, read the limitations in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#known-limitations).
 
 ## More
 
